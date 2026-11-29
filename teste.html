@@ -537,7 +537,11 @@ const linhaBanco=(b={})=>`<div class="row lbanco" style="margin-bottom:6px"><sel
   <select class="bc"><option value="">Cidade da agência…</option>${opts('cidades').map(o=>`<option value="${o.v}"${o.v==b.cidade_id?' selected':''}>${esc(o.t)}</option>`).join('')}</select><button type="button" class="btn sec sm" style="flex:0;min-width:0" onclick="this.parentNode.remove()">✕</button></div>`;
 const bancosHTML=l=>`<div class="secbox"><div class="sec-h">Bancos onde trabalha</div><p class="mut" style="margin:-4px 0 8px">Ex.: Sicoob · Presidente Getúlio, Cresol · Rio do Oeste. O primeiro é o principal.</p><div id="lbancos">${(l.length?l:[{}]).map(linhaBanco).join('')}</div><button type="button" class="btn sec sm" onclick="document.getElementById('lbancos').insertAdjacentHTML('beforeend',linhaBanco())">+ Outro banco</button></div>`;
 const lerBancos=root=>$$('.lbanco',root).map(r=>({banco_id:+$('.bb',r).value||null,cidade_id:+$('.bc',r).value||null})).filter(x=>x.banco_id);
-async function salvarBancos(cid,l){await q(sb.from('cliente_bancos').delete().eq('cliente_id',cid));if(l.length)await q(sb.from('cliente_bancos').insert(l.map(x=>({...x,cliente_id:cid}))));
+// grava primeiro o que é novo e só depois apaga o que saiu: se a internet cair no meio, nenhum banco se perde
+async function salvarBancos(cid,l){const ant=await q(sb.from('cliente_bancos').select('id,banco_id,cidade_id').eq('cliente_id',cid));const ch=x=>x.banco_id+'|'+(x.cidade_id||'');
+  const vistos=new Set();l=l.filter(x=>!vistos.has(ch(x))&&vistos.add(ch(x)));
+  const novos=l.filter(x=>!ant.some(a=>ch(a)==ch(x)));if(novos.length)await q(sb.from('cliente_bancos').insert(novos.map(x=>({...x,cliente_id:cid}))));
+  const sair=ant.filter(a=>!l.some(x=>ch(a)==ch(x))).map(a=>a.id);if(sair.length)await q(sb.from('cliente_bancos').delete().in('id',sair));
   await q(sb.from('clientes').update({banco_id:l[0]?.banco_id||null}).eq('id',cid))}
 const txtBanco=b=>nomeDe('bancos',b.banco_id,'sigla')+(b.cidade_id?' · '+nomeDe('cidades',b.cidade_id):'');
 
