@@ -643,7 +643,7 @@ TELAS.cliente=async(id,aba)=>{
       const ts=await q(sb.from('cliente_terras').select('car').eq('cliente_id',id).not('car','is',null));const cars=[...new Set(ts.map(t=>String(t.car).trim().toUpperCase()).filter(c=>/^[A-Z]{2}-\d{7}-/.test(c)))];
       for(const cod of cars){try{const u='https://geoserver.car.gov.br/geoserver/sicar/wfs?'+new URLSearchParams({service:'WFS',version:'1.0.0',request:'GetFeature',typeName:'sicar:sicar_imoveis_'+cod.slice(0,2).toLowerCase(),outputFormat:'application/json',srsName:'EPSG:4326',CQL_FILTER:`cod_imovel='${cod}'`});
         const j=await (await fetch(u)).json();(j.features||[]).forEach(f=>{const pr=f.properties||{};L.geoJSON(f,{style:{color:'#e91e63',weight:3,fillOpacity:.08}}).addTo(g).bindPopup(`<b>Propriedade no CAR</b><br>${esc(cod)}<br>Área total: <b>${pr.num_area!=null?(+pr.num_area).toLocaleString('pt-BR',{maximumFractionDigits:2})+' ha':'—'}</b>`)});
-        try{m.fitBounds(g.getBounds(),{maxZoom:16,padding:[15,15]})}catch(e){}}catch(e){}}}},
+        try{m.fitBounds(g.getBounds(),{maxZoom:16,padding:[15,15]})}catch(e){}}catch(e){}}},
     fam:el=>abaFamilia(el,c,()=>TELAS.cliente(id,'fam')),
     vin:async el=>{const v=await q(sb.from('cliente_vinculos').select('*').eq('cliente_id',id).order('tipo'));
       const ids=[...new Set(v.map(x=>x.relacionado_id).filter(Boolean))];const rel=ids.length?await q(sb.from('clientes').select('id,nome,cpf_cnpj,telefone').in('id',ids)):[];
